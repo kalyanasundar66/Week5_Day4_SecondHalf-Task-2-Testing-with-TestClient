@@ -29,8 +29,11 @@ class MockLLM:
         return f"Mocked response: {message}"
 
 
+
 @pytest.fixture
 def client():
+    # Save existing dependency overrides
+    previous_overrides = app.dependency_overrides.copy()
 
     mock_database = MockDatabase()
     mock_llm = MockLLM()
@@ -44,23 +47,14 @@ def client():
     app.dependency_overrides[get_database] = override_database
     app.dependency_overrides[get_llm] = override_llm
 
-    with TestClient(
-        app,
-        headers={"x-api-key": "test-api-key-123"},
-    ) as test_client:
+    try:
+        with TestClient(
+            app,
+            headers={"x-api-key": "test-api-key-123"},
+        ) as test_client:
+            yield test_client
 
-        yield test_client
-
-    app.dependency_overrides.clear()
-
-
-@pytest.fixture
-def authenticated_client(client):
-    return client
-
-
-@pytest.fixture
-def valid_headers():
-    return {
-        "x-api-key": "test-api-key-123"
-    }
+    finally:
+        # Restore original dependency overrides
+        app.dependency_overrides.clear()
+        app.dependency_overrides.update(previous_overrides)

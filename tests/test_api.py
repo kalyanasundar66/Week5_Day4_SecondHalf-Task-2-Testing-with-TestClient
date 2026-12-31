@@ -1,7 +1,8 @@
+
 from fastapi.testclient import TestClient
+
 from app.database import Database
 from app.main import app
-
 
 from app.dependencies import (
     get_database,
@@ -128,7 +129,8 @@ def test_unknown_route(client):
     response = client.get("/unknown-route")
 
     assert response.status_code == 404
-    
+
+
 def test_database_create_session():
     """Test 11: Create a database session."""
 
@@ -160,7 +162,8 @@ def test_database_get_session():
     missing = database.get_session("unknown")
 
     assert missing is None
-    
+
+
 def test_get_database_returns_shared_instance():
     """Test 13: Database dependency returns a shared instance."""
 
