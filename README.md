@@ -29,7 +29,7 @@ The project includes reusable pytest fixtures, mocked dependencies, API validati
 | FastAPI | API development |
 | Pytest | Automated testing |
 | TestClient | HTTP endpoint testing |
-| HTTPX | HTTP client dependency |
+| HTTPX / HTTPX2 | HTTP client dependencies |
 | Pytest-cov | Code coverage measurement |
 | Pydantic | Request validation |
 | Git | Version control |
@@ -123,7 +123,7 @@ Example mocked response:
 ```json
 {
   "response": "Mocked response: Hello AI",
-  "user_id": "test_user"
+  "user_id": "user_1"
 }
 ```
 
@@ -185,26 +185,24 @@ tests/conftest.py
 The project provides:
 
 - `client` – reusable FastAPI TestClient.
-- `authenticated_client` – authenticated test client.
-- `valid_headers` – sample API-key headers.
 - `MockLLM` – mocked LLM implementation.
 - `MockDatabase` – mocked database implementation.
 
 ### Dependency Overrides
 
-FastAPI dependency overrides replace the actual dependencies during testing.
+FastAPI dependency overrides replace the actual LLM and database dependencies during testing.
 
 ```python
 app.dependency_overrides[get_database] = override_database
 
 app.dependency_overrides[get_llm] = override_llm
-
-app.dependency_overrides[verify_api_key] = override_auth
 ```
 
-This makes tests independent of external LLM services and production infrastructure.
+The tests use the real API-key verification dependency rather than overriding authentication. This ensures that missing, invalid and valid API-key scenarios are genuinely tested.
 
-Overrides are cleared after the client fixture finishes.
+The dependency overrides are cleared after the client fixture finishes.
+
+This approach makes tests independent of external LLM services and production database infrastructure.
 
 ## Installation and Setup
 
@@ -273,16 +271,16 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 ## Test Results
 
-**Verified local execution:**
+**Latest verified local execution:**
 
 | Metric | Result |
 |---|---:|
 | Total tests | 12 |
 | Passed | 12 |
 | Failed | 0 |
-| Total statements | 53 |
-| Missed statements | 4 |
-| Code coverage | 92.45% |
+| Total statements | 54 |
+| Missed statements | 3 |
+| Code coverage | **94.44%** |
 | Required coverage | 80% |
 
 ### Module-wise Coverage
@@ -291,9 +289,9 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 |---|---:|
 | app/__init__.py | 100% |
 | app/database.py | 100% |
-| app/dependencies.py | 76% |
+| app/dependencies.py | 83% |
 | app/main.py | 100% |
-| **Total** | **92.45%** |
+| **Total** | **94.44%** |
 
 The project exceeds the required 80% code coverage.
 
@@ -319,8 +317,6 @@ A successful workflow indicates that the automated test job completed successful
 
 ### GitHub Actions Status
 
-Workflow:
-
 [View GitHub Actions](https://github.com/kalyanasundar66/Week5_Day4_SecondHalf-Task-2-Testing-with-TestClient/actions)
 
 ## Git Branch and Version Control
@@ -341,6 +337,13 @@ Documentation and CI commit:
 
 ```text
 Add project documentation and GitHub Actions workflow
+```
+
+Latest dependency and test correction commit:
+
+```text
+eda40f2
+Fix database dependency and resolve TestClient warning
 ```
 
 ## Concepts Learned
@@ -388,4 +391,4 @@ Project Repository:
 
 ---
 
-**Project Result: 12 Tests Passed | 92.45% Code Coverage | GitHub Actions Successful**
+**Project Result: 12 Tests Passed | 94.44% Code Coverage | GitHub Actions Successful**
