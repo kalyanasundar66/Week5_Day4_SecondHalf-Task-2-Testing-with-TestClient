@@ -6,20 +6,20 @@
 
 This project demonstrates automated API testing using **FastAPI TestClient, Pytest, Mocking, Dependency Overrides and Code Coverage**.
 
-The objective is to test FastAPI endpoints without requiring an actual external LLM service or production database.
+The objective is to test FastAPI endpoints without requiring an external LLM service or production database.
 
-The project includes reusable pytest fixtures, mocked dependencies, API validation, authentication testing, error handling and automated GitHub Actions execution.
+The project includes reusable pytest fixtures, mocked dependencies, API validation, authentication testing, exception handling and automated GitHub Actions execution.
 
 ## Project Objectives
 
-- Write at least 8 automated pytest tests using FastAPI TestClient.
+- Write automated pytest tests using FastAPI TestClient.
 - Test health, authentication, validation and chat endpoints.
 - Mock LLM responses during testing.
 - Replace LLM and database dependencies using `app.dependency_overrides`.
 - Create reusable fixtures in `conftest.py`.
+- Test custom validation and unhandled exception handlers.
 - Achieve minimum 80% code coverage.
 - Automate testing using GitHub Actions.
-- Commit tests on a dedicated feature branch.
 
 ## Technologies Used
 
@@ -29,7 +29,7 @@ The project includes reusable pytest fixtures, mocked dependencies, API validati
 | FastAPI | API development |
 | Pytest | Automated testing |
 | TestClient | HTTP endpoint testing |
-| HTTPX / HTTPX2 | HTTP client dependencies |
+| HTTPX | HTTP client dependency for TestClient |
 | Pytest-cov | Code coverage measurement |
 | Pydantic | Request validation |
 | Git | Version control |
@@ -66,13 +66,9 @@ Testing with TestClient/
 
 ### 1. Health Endpoint
 
-Endpoint:
+**Endpoint:** `GET /health`
 
-```http
-GET /health
-```
-
-Returns the application health status.
+This is a public endpoint and does not require API-key authentication.
 
 Expected response:
 
@@ -84,9 +80,9 @@ Expected response:
 
 ### 2. API Authentication
 
-The application includes an API-key authentication dependency.
+The application uses an API-key authentication dependency.
 
-Header:
+**Header:**
 
 ```http
 x-api-key: your-api-key
@@ -98,17 +94,13 @@ Authentication scenarios:
 |---|---:|
 | Missing API key | 401 |
 | Invalid API key | 403 |
-| Valid authentication | 200 |
+| Valid API key | 200 |
 
 The current implementation uses demonstration API keys. Production authentication should use secure API-key storage and database-backed verification.
 
 ### 3. Chat Endpoint
 
-Endpoint:
-
-```http
-POST /chat
-```
+**Endpoint:** `POST /chat`
 
 Example request:
 
@@ -131,15 +123,11 @@ The LLM dependency is replaced with a mock implementation during testing, avoidi
 
 ### 4. Session Endpoint
 
-Endpoint:
-
-```http
-GET /sessions/{session_id}
-```
+**Endpoint:** `GET /sessions/{session_id}`
 
 Tests cover successful session retrieval and missing sessions.
 
-Expected missing-session response:
+Example missing-session response:
 
 ```json
 {
@@ -147,17 +135,39 @@ Expected missing-session response:
 }
 ```
 
-### 5. Custom Validation and Error Handling
+### 5. Custom Validation and Exception Handling
 
-The application validates chat messages using Pydantic.
+The application implements custom exception handlers.
 
-- Empty messages return HTTP 422.
-- Custom validation responses include error details.
-- HTTP exceptions return appropriate status codes and messages.
+**Request validation handler:**
+
+- Empty chat messages return HTTP 422.
+- Validation responses include a custom detail message and validation errors.
+
+Example:
+
+```json
+{
+  "detail": "Request validation failed",
+  "errors": []
+}
+```
+
+**Unhandled exception handler:**
+
+Unexpected application exceptions return HTTP 500 with a controlled response.
+
+```json
+{
+  "detail": "Something went wrong"
+}
+```
+
+The application also demonstrates HTTP exception handling through `/test-error`.
 
 ## Testing Implementation
 
-The project contains **15 automated pytest tests**.
+The project contains **16 automated pytest tests**.
 
 | No. | Test Case | Expected Result |
 |---:|---|---|
@@ -176,6 +186,33 @@ The project contains **15 automated pytest tests**.
 | 13 | Shared database dependency | Passed |
 | 14 | LLM service generation | Passed |
 | 15 | LLM dependency provider | Passed |
+| 16 | Custom unhandled exception handler | 500 |
+
+### Custom Exception Handler Test
+
+The test uses a `BrokenLLM` mock that deliberately raises a `RuntimeError`.
+
+```python
+class BrokenLLM:
+    def generate(self, message: str):
+        raise RuntimeError("LLM service failed")
+```
+
+The test overrides the LLM dependency and uses:
+
+```python
+TestClient(app, raise_server_exceptions=False)
+```
+
+This allows the test to verify the custom HTTP 500 response instead of re-raising the underlying server exception.
+
+Expected result:
+
+```json
+{
+  "detail": "Something went wrong"
+}
+```
 
 ## Pytest Fixtures and Mocking
 
@@ -201,9 +238,9 @@ app.dependency_overrides[get_database] = override_database
 app.dependency_overrides[get_llm] = override_llm
 ```
 
-The tests use the real API-key verification dependency rather than overriding authentication. This ensures that missing, invalid and valid API-key scenarios are genuinely tested.
+The tests use the real API-key verification dependency rather than overriding authentication. This ensures missing, invalid and valid API-key scenarios are tested.
 
-The dependency overrides are cleared after the client fixture finishes.
+The reusable client fixture restores the previous dependency override state after the fixture finishes.
 
 This approach makes tests independent of external LLM services and production database infrastructure.
 
@@ -274,14 +311,14 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 ## Test Results
 
-**Latest verified local execution — Python 3.14.10:**
+**Latest verified local execution — Python 3.14.10**
 
 | Metric | Result |
 |---|---:|
-| Total tests | 15 |
-| Passed | 15 |
+| Total tests | 16 |
+| Passed | 16 |
 | Failed | 0 |
-| Total statements | 54 |
+| Total statements | 57 |
 | Missed statements | 0 |
 | Code coverage | **100%** |
 | Required coverage | 80% |
@@ -293,8 +330,8 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 | app/__init__.py | 0 | 0 | 100% |
 | app/database.py | 8 | 0 | 100% |
 | app/dependencies.py | 18 | 0 | 100% |
-| app/main.py | 28 | 0 | 100% |
-| **Total** | **54** | **0** | **100%** |
+| app/main.py | 31 | 0 | 100% |
+| **Total** | **57** | **0** | **100%** |
 
 All measured application statements were executed by the test suite.
 
@@ -302,7 +339,7 @@ All measured application statements were executed by the test suite.
 
 GitHub Actions automatically executes the test suite when changes are pushed to the configured branches or when a pull request targets `main`.
 
-Workflow file:
+**Workflow file:**
 
 ```text
 .github/workflows/tests.yml
@@ -316,7 +353,7 @@ Workflow steps:
 4. Run pytest with coverage.
 5. Enforce the minimum 80% coverage requirement.
 
-The workflow uses the following coverage command:
+Coverage command:
 
 ```bash
 python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
@@ -324,26 +361,17 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 A successful workflow indicates that the automated test job completed successfully.
 
-### GitHub Actions Status
-
 [View GitHub Actions](https://github.com/kalyanasundar66/Week5_Day4_SecondHalf-Task-2-Testing-with-TestClient/actions)
 
 ## Git Branch and Version Control
 
-Feature branch:
+**Feature branch:**
 
 ```text
 feature/testing-with-testclient
 ```
 
-Latest previously verified commit:
-
-```text
-c026f6e
-Update README with verified test results and examples
-```
-
-The 100% coverage tests and their updated documentation should be committed to the same feature branch.
+The project uses a dedicated feature branch for development and automated testing.
 
 ## Concepts Learned
 
@@ -356,7 +384,8 @@ The 100% coverage tests and their updated documentation should be committed to t
 - API authentication testing
 - HTTP status code validation
 - Pydantic request validation
-- Exception handling
+- Custom exception handling
+- Testing unexpected application errors
 - Code coverage analysis
 - Git feature branches
 - GitHub Actions CI
@@ -367,18 +396,17 @@ This project demonstrates how to test FastAPI applications independently of exte
 
 Using TestClient and dependency overrides makes it possible to validate API behavior, mock external dependencies and measure code coverage.
 
-The addition of focused dependency tests helped increase application code coverage from 94.44% to 100%.
+Testing both HTTP exceptions and unexpected application exceptions provides better coverage of API error-handling behavior.
 
 Automated GitHub Actions testing provides continuous verification whenever code changes are pushed.
 
 ## Future Improvements
 
 - Integrate a persistent SQL database.
-- Add tests for LLM failures and database exceptions.
 - Add integration tests for real database dependencies.
 - Improve dependency compatibility and version pinning.
-- Improve fixture cleanup by restoring previous dependency overrides.
 - Add more authentication and boundary-value tests.
+- Expand testing for database failure scenarios.
 
 ## Author
 
@@ -386,10 +414,10 @@ Automated GitHub Actions testing provides continuous verification whenever code 
 
 GitHub: [@kalyanasundar66](https://github.com/kalyanasundar66)
 
-Project Repository:
+**Project Repository:**
 
 [Week5 Day4 SecondHalf – Task 2: Testing with TestClient](https://github.com/kalyanasundar66/Week5_Day4_SecondHalf-Task-2-Testing-with-TestClient)
 
 ---
 
-**Project Result: 15 Tests Passed | 100% Code Coverage | GitHub Actions Workflow Included**
+**Project Result: 16 Tests Passed | 100% Code Coverage | Custom Exception Handling Tested | GitHub Actions Workflow Included**

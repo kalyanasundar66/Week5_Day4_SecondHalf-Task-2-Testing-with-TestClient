@@ -1,4 +1,3 @@
-
 from fastapi.testclient import TestClient
 
 from app.database import Database
@@ -9,7 +8,6 @@ from app.dependencies import (
     get_llm,
     LLMService,
 )
-
 
 def test_health_endpoint(client):
     """Test 1: Health endpoint."""
@@ -189,3 +187,23 @@ def test_get_llm_returns_llm_service():
     llm = get_llm()
 
     assert isinstance(llm, LLMService)
+
+
+def test_unhandled_exception_handler(client):
+    class BrokenLLM:
+        def generate(self, message: str):
+            raise RuntimeError("LLM service failed")
+
+    app.dependency_overrides[get_llm] = lambda: BrokenLLM()
+
+    with TestClient(app, raise_server_exceptions=False) as safe_client:
+        response = safe_client.post(
+            "/chat",
+            json={"message": "Hello"},
+            headers={"x-api-key": "test-api-key-123"},
+        )
+
+    assert response.status_code == 500
+    assert response.json() == {
+        "detail": "Something went wrong"
+    }
