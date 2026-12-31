@@ -100,7 +100,7 @@ Authentication scenarios:
 | Invalid API key | 403 |
 | Valid authentication | 200 |
 
-The current implementation uses demonstration API keys. Production authentication should use secure key storage and database-backed verification.
+The current implementation uses demonstration API keys. Production authentication should use secure API-key storage and database-backed verification.
 
 ### 3. Chat Endpoint
 
@@ -157,7 +157,7 @@ The application validates chat messages using Pydantic.
 
 ## Testing Implementation
 
-The project contains 12 automated tests.
+The project contains **15 automated pytest tests**.
 
 | No. | Test Case | Expected Result |
 |---:|---|---|
@@ -173,6 +173,9 @@ The project contains 12 automated tests.
 | 10 | Unknown route | 404 |
 | 11 | Database session creation | Passed |
 | 12 | Database session retrieval | Passed |
+| 13 | Shared database dependency | Passed |
+| 14 | LLM service generation | Passed |
+| 15 | LLM dependency provider | Passed |
 
 ## Pytest Fixtures and Mocking
 
@@ -271,29 +274,29 @@ python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
 
 ## Test Results
 
-**Latest verified local execution:**
+**Latest verified local execution — Python 3.14.10:**
 
 | Metric | Result |
 |---|---:|
-| Total tests | 12 |
-| Passed | 12 |
+| Total tests | 15 |
+| Passed | 15 |
 | Failed | 0 |
 | Total statements | 54 |
-| Missed statements | 3 |
-| Code coverage | **94.44%** |
+| Missed statements | 0 |
+| Code coverage | **100%** |
 | Required coverage | 80% |
 
 ### Module-wise Coverage
 
-| Module | Coverage |
-|---|---:|
-| app/__init__.py | 100% |
-| app/database.py | 100% |
-| app/dependencies.py | 83% |
-| app/main.py | 100% |
-| **Total** | **94.44%** |
+| Module | Statements | Missed | Coverage |
+|---|---:|---:|---:|
+| app/__init__.py | 0 | 0 | 100% |
+| app/database.py | 8 | 0 | 100% |
+| app/dependencies.py | 18 | 0 | 100% |
+| app/main.py | 28 | 0 | 100% |
+| **Total** | **54** | **0** | **100%** |
 
-The project exceeds the required 80% code coverage.
+All measured application statements were executed by the test suite.
 
 ## GitHub Actions – Continuous Integration
 
@@ -313,6 +316,12 @@ Workflow steps:
 4. Run pytest with coverage.
 5. Enforce the minimum 80% coverage requirement.
 
+The workflow uses the following coverage command:
+
+```bash
+python -m pytest --cov=app --cov-report=term-missing --cov-fail-under=80
+```
+
 A successful workflow indicates that the automated test job completed successfully.
 
 ### GitHub Actions Status
@@ -327,24 +336,14 @@ Feature branch:
 feature/testing-with-testclient
 ```
 
-Initial commit:
+Latest previously verified commit:
 
 ```text
-Add FastAPI TestClient tests and 92 percent coverage
+c026f6e
+Update README with verified test results and examples
 ```
 
-Documentation and CI commit:
-
-```text
-Add project documentation and GitHub Actions workflow
-```
-
-Latest dependency and test correction commit:
-
-```text
-eda40f2
-Fix database dependency and resolve TestClient warning
-```
+The 100% coverage tests and their updated documentation should be committed to the same feature branch.
 
 ## Concepts Learned
 
@@ -368,16 +367,18 @@ This project demonstrates how to test FastAPI applications independently of exte
 
 Using TestClient and dependency overrides makes it possible to validate API behavior, mock external dependencies and measure code coverage.
 
+The addition of focused dependency tests helped increase application code coverage from 94.44% to 100%.
+
 Automated GitHub Actions testing provides continuous verification whenever code changes are pushed.
 
 ## Future Improvements
 
 - Integrate a persistent SQL database.
-- Add more comprehensive authentication tests.
 - Add tests for LLM failures and database exceptions.
 - Add integration tests for real database dependencies.
 - Improve dependency compatibility and version pinning.
-- Add test coverage for all dependency branches.
+- Improve fixture cleanup by restoring previous dependency overrides.
+- Add more authentication and boundary-value tests.
 
 ## Author
 
@@ -391,4 +392,4 @@ Project Repository:
 
 ---
 
-**Project Result: 12 Tests Passed | 94.44% Code Coverage | GitHub Actions Successful**
+**Project Result: 15 Tests Passed | 100% Code Coverage | GitHub Actions Workflow Included**

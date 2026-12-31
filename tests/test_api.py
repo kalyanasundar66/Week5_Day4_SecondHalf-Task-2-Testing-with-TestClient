@@ -1,9 +1,12 @@
 from fastapi.testclient import TestClient
 from app.database import Database
 from app.main import app
+
+
 from app.dependencies import (
-    verify_api_key,
-    API_KEYS,
+    get_database,
+    get_llm,
+    LLMService,
 )
 
 
@@ -157,3 +160,29 @@ def test_database_get_session():
     missing = database.get_session("unknown")
 
     assert missing is None
+    
+def test_get_database_returns_shared_instance():
+    """Test 13: Database dependency returns a shared instance."""
+
+    database = get_database()
+
+    assert isinstance(database, Database)
+    assert database is get_database()
+
+
+def test_llm_service_generate():
+    """Test 14: LLM service generates a response."""
+
+    llm = LLMService()
+
+    result = llm.generate("Hello AI")
+
+    assert result == "AI response: Hello AI"
+
+
+def test_get_llm_returns_llm_service():
+    """Test 15: LLM dependency returns an LLMService instance."""
+
+    llm = get_llm()
+
+    assert isinstance(llm, LLMService)
