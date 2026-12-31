@@ -1,11 +1,9 @@
-from typing import Dict
-
 from fastapi import Header, HTTPException
 
+from app.database import Database
 
-# Demo API keys.
-# In a real application, load these from environment variables
-# and use secure password/key hashing.
+
+# Demo API keys
 API_KEYS = {
     "test-api-key-123": "user_1",
     "test-api-key-456": "user_2",
@@ -15,7 +13,6 @@ API_KEYS = {
 def verify_api_key(
     x_api_key: str = Header(default=None),
 ) -> str:
-    """Validate the API key and return the associated user ID."""
 
     if not x_api_key:
         raise HTTPException(
@@ -34,14 +31,18 @@ def verify_api_key(
     return user_id
 
 
-def get_database() -> Dict:
+# Shared in-memory database
+_database = Database()
+
+
+def get_database() -> Database:
     """Provide the application database."""
 
-    return {"sessions": {}}
+    return _database
 
 
 class LLMService:
-    """Simple LLM service that can be replaced during testing."""
+    """Simple LLM service."""
 
     def generate(self, message: str) -> str:
         return f"AI response: {message}"

@@ -1,14 +1,11 @@
 import pytest
-
 from fastapi.testclient import TestClient
-
 from app.main import app
+
 from app.dependencies import (
-    verify_api_key,
     get_database,
     get_llm,
 )
-
 
 # Mock database
 class MockDatabase:
@@ -32,7 +29,6 @@ class MockLLM:
         return f"Mocked response: {message}"
 
 
-# Reusable test fixture
 @pytest.fixture
 def client():
 
@@ -45,17 +41,16 @@ def client():
     def override_llm():
         return mock_llm
 
-    def override_auth():
-        return "test_user"
-
     app.dependency_overrides[get_database] = override_database
     app.dependency_overrides[get_llm] = override_llm
-    app.dependency_overrides[verify_api_key] = override_auth
 
-    with TestClient(app) as test_client:
+    with TestClient(
+        app,
+        headers={"x-api-key": "test-api-key-123"},
+    ) as test_client:
+
         yield test_client
 
-    # Always clear overrides after testing
     app.dependency_overrides.clear()
 
 

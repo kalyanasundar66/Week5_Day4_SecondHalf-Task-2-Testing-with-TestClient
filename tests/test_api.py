@@ -46,14 +46,14 @@ def test_authentication_invalid_key():
 
 
 def test_authentication_valid_key(client):
-    """Test 4: Valid API key is accepted."""
+    """Test 4: Valid API key is verified."""
 
     response = client.get(
         "/sessions/session-123"
     )
 
     assert response.status_code == 200
-    assert response.json()["user_id"] == "test_user"
+    assert response.json()["user_id"] == "user_1"
 
 
 def test_chat_validation(client):
@@ -81,7 +81,7 @@ def test_chat_success_with_mocked_llm(client):
     data = response.json()
 
     assert data["response"] == "Mocked response: Hello AI"
-    assert data["user_id"] == "test_user"
+    assert data["user_id"] == "user_1"
 
 
 def test_session_not_found(client):
